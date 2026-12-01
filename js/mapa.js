@@ -3,7 +3,9 @@
 const Mapa = (() => {
   // intervalo [x0, y0, x1, y1] de blocos existentes em cada nível
   const FAIXAS = [[0, 0, 2, 3], [1, 1, 5, 6], [2, 2, 10, 12], [4, 4, 20, 25], [8, 8, 41, 51], [17, 17, 83, 103], [34, 34, 167, 206]];
-  const PADRAO_VISIVEL = ['flamingos', 'meditacao', 'kenton', 'relogios', 'trocalivros', 'murais', 'playlists', 'eggs', 'contatos', 'armaescondida', 'furacao', 'armas'];
+  // categorias com veículos, usadas quando o mapa mostra um modelo específico
+  const VEICULOS = ['super', 'esportivos', 'muscle', 'carros', 'picapes', 'suv', 'motos', 'quadri', 'vans', 'barcos', 'policia', 'helicopteros', 'avioes', 'especiais', 'randy', 'moses', 'modelos'];
+  const PADRAO_VISIVEL = ['armasraras', 'flamingos', 'meditacao', 'kenton', 'relogios', 'trocalivros', 'murais', 'playlists', 'eggs', 'contatos', 'armaescondida', 'furacao', 'armas'];
   const EMOJI = '"Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
   const ROSA = '#ff4fa0';
 
@@ -13,12 +15,15 @@ const Mapa = (() => {
   let pontos = [], porId = new Map(), cats = new Map(), ativas = new Set();
   let selecionado = null, pronto = false, pedido = 0, ajustado = false;
   let foco = null;    // missão em destaque: { m, pinos, escolhido }
+  let recorte = null, recorteAjuste = false; // só os pontos de um veículo
+  let rotulos = [];   // nomes das regiões
 
   const icone = c => (cats.get(c) || {}).icone || '📍';
   const cor = c => (cats.get(c) || {}).cor || '#d8d2f0';
 
   function iniciar(dados) {
     pontos = dados.pontos;
+    rotulos = dados.rotulos || [];
     porId = new Map(pontos.map(p => [p.id, p]));
     cats = new Map(dados.categorias.map(c => [c.id, c]));
     const salvas = Estado.filtros, conhecidas = (salvas || []).filter(c => cats.has(c));
@@ -41,9 +46,10 @@ const Mapa = (() => {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5);
     larg = r.width; alt = r.height;
     cv.width = Math.round(larg * dpr); cv.height = Math.round(alt * dpr);
+    if (recorte && recorteAjuste) { ajustado = true; ajustarRecorte(); }
     if (!ajustado) {
       ajustado = true;
-      if (foco) enquadrarFoco(); else if (selecionado) centrar(selecionado); else enquadrar();
+      if (foco) enquadrarFoco(); else if (recorte) ajustarRecorte(); else if (selecionado) centrar(selecionado); else enquadrar();
     }
     pintar();
   }
@@ -129,6 +135,28 @@ const Mapa = (() => {
   // o número de uma região fica na borda de cima, para não cobrir os lugares exatos dentro dela
   const alturaNumero = p => p.y - (p.r || 0);
 
+  /* Nomes das regiões: os grandes de longe, os bairros quando se aproxima. Nunca um por cima do outro. */
+  const ESTILO = [{ f: 'bold 15px', c: '#ffe9a8', ate: 0.075, de: 0, caixa: true }, { f: 'bold 15px', c: '#ffffff', ate: 0.2, de: 0 },
+    { f: 'bold 13px', c: '#ffffff', ate: 9, de: 0.022 }, { f: '600 12px', c: '#e6f4ff', ate: 9, de: 0.06 }];
+  function nomes(g, esq, cima, e, l, a, de) {
+    const usados = [];
+    g.save();
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 4; g.strokeStyle = 'rgba(12, 9, 22, .85)';
+    for (const r of rotulos) {
+      const s = ESTILO[r.n];
+      if (e >= s.ate || e < Math.min(s.de, de ?? s.de)) continue;
+      const x = (r.x - esq) * e, y = (r.y - cima) * e;
+      if (x < -60 || y < -10 || x > l + 60 || y > a + 10) continue;
+      const texto = s.caixa ? r.t.toUpperCase() : r.t;
+      g.font = `${s.f} system-ui, -apple-system, "Segoe UI", sans-serif`;
+      const w = g.measureText(texto).width / 2 + 5, caixa = [x - w, y - 10, x + w, y + 10];
+      if (usados.some(u => caixa[0] < u[2] && caixa[2] > u[0] && caixa[1] < u[3] && caixa[3] > u[1])) continue;
+      usados.push(caixa);
+      g.strokeText(texto, x, y); g.fillStyle = s.c; g.fillText(texto, x, y);
+    }
+    g.restore();
+  }
+
   function pintar() { if (!pedido) pedido = requestAnimationFrame(desenhar); }
   function desenhar() {
     pedido = 0;
@@ -159,7 +187,9 @@ const Mapa = (() => {
       }
     }
     const tela = p => [(p.x - esq) * visao.e, (p.y - cima) * visao.e];
+    const escrever = () => { if (Estado.nomes !== false) nomes(ctx, esq, cima, visao.e, larg, alt); };
     if (foco) {
+      escrever();
       foco.pinos.forEach(p => { if (p.r) area(ctx, ...tela(p), p.r * visao.e); });
       const marca = (p, grande) => numero(ctx, ...tela({ x: p.x, y: alturaNumero(p) }), p.n, grande);
       foco.pinos.forEach(p => { if (p !== foco.escolhido) marca(p); });
@@ -168,12 +198,13 @@ const Mapa = (() => {
     }
     const raio = raioPino();
     if (selecionado && selecionado.a) area(ctx, ...tela(selecionado), selecionado.a * visao.e);
-    for (const p of pontos) {
-      if (!ativas.has(p.c) || p === selecionado) continue;
+    for (const p of recorte || pontos) {
+      if ((!recorte && !ativas.has(p.c)) || p === selecionado) continue;
       const ok = feito(p.id);
       if (ok && Estado.esconder) continue;
       pino(p, ...tela(p), raio, ok);
     }
+    escrever();
     if (selecionado) pino(selecionado, ...tela(selecionado), raio + 5, feito(selecionado.id), true);
   }
   const raioPino = () => Math.round(Math.max(8, Math.min(15, 6.5 + Math.log2(visao.e / escalaMin() + 1) * 1.8)));
@@ -221,6 +252,7 @@ const Mapa = (() => {
     const prontos = await Promise.all(espera);
     if (canvas.width !== Math.round(l * d) || canvas.clientWidth !== l) return;   // mudou de tamanho enquanto carregava
     for (const t of prontos) if (t) g.drawImage(t[0], t[1], t[2], lado * e + 0.6, lado * e + 0.6);
+    if (Estado.nomes !== false) nomes(g, esq, cima, e, l, a, 0);
     locais.forEach(p => { if (p.r) area(g, (p.x - esq) * e, (p.y - cima) * e, p.r * e); });
     locais.map((p, i) => [p, i + 1]).reverse().forEach(([p, n]) => numero(g, (p.x - esq) * e, (alturaNumero(p) - cima) * e, n));
   }
@@ -265,8 +297,8 @@ const Mapa = (() => {
   function tocar(sx, sy) {
     const wx = visao.x + (sx - larg / 2) / visao.e, wy = visao.y + (sy - alt / 2) / visao.e;
     let melhor = null, d = 22 / visao.e;
-    for (const p of foco ? foco.pinos : pontos) {
-      if (!foco) {
+    for (const p of foco ? foco.pinos : recorte || pontos) {
+      if (!foco && !recorte) {
         if (!ativas.has(p.c) && p !== selecionado) continue;
         if (Estado.esconder && feito(p.id) && p !== selecionado) continue;
       }
@@ -352,7 +384,35 @@ const Mapa = (() => {
     $('#mcFechar').onclick = () => escolher(null);
     pintar();
   }
+  /* Mostra só os pontos onde um modelo aparece. "Bison@Mariana" limita a uma região. */
+  function veiculo(pedidoTexto) {
+    const [nome, regiao] = String(pedidoTexto).split('@');
+    const q = semAcento(nome);
+    const daqui = p => !regiao || semAcento(p.r).startsWith(semAcento(regiao));
+    const veic = pontos.filter(p => VEICULOS.includes(p.c) && daqui(p));
+    let achados = veic.filter(p => (p.m && p.m.split('|').some(m => semAcento(m).includes(q))) || semAcento(p.t) === q);
+    if (!achados.length) achados = veic.filter(p => semAcento(p.t).includes(q));
+    sairMissao();
+    $('#mapaFiltros').hidden = true; $('#mapaResultados').hidden = true;
+    selecionar(null);
+    if (!achados.length) return avisar('Não achei pontos para esse veículo.');
+    recorte = achados;
+    const faixa = $('#mapaMissao');
+    faixa.innerHTML = `<span><b>${esc(nome)}${regiao ? ` em ${esc(regiao)}` : ''}</b><small>${achados.length} ${achados.length > 1 ? 'pontos' : 'ponto'} no mapa</small></span>
+      <a class="botao primario" href="#/guia/melhores">Guia</a><button class="botao" id="mmSair">Mapa completo</button>`;
+    faixa.hidden = false;
+    $('#mmSair').onclick = () => { sairMissao(); location.hash = '#/mapa'; };
+    if (achados.length === 1) selecionar(achados[0]);
+    recorteAjuste = true;
+    if (larg) ajustarRecorte(); else ajustado = false;
+  }
+  function ajustarRecorte() {
+    recorteAjuste = false;
+    if (recorte.length === 1) centrar(recorte[0]); else enquadrarLocais(recorte.map(p => ({ x: p.x, y: p.y, r: 0 })));
+  }
+
   function sairMissao() {
+    if (recorte) { recorte = null; recorteAjuste = false; $('#mapaMissao').hidden = true; selecionar(null); }
     if (!foco) return;
     foco = null;
     $('#mapaMissao').hidden = true;
@@ -371,11 +431,13 @@ const Mapa = (() => {
     const grupos = {};
     for (const c of cats.values()) (grupos[c.grupo] ||= []).push(c);
     box.innerHTML = `<div class="botoes"><button class="botao" data-f="tudo">Mostrar tudo</button><button class="botao" data-f="nada">Ocultar tudo</button><button class="botao primario" data-f="ok">Pronto</button></div>
+      <label><input type="checkbox" id="fNomes" ${Estado.nomes !== false ? 'checked' : ''}><span>Mostrar nomes das regiões</span></label>
       <label><input type="checkbox" id="fEsconder" ${Estado.esconder ? 'checked' : ''}><span>Esconder o que já peguei</span></label>` +
       Object.entries(grupos).map(([g, lista]) => `<h3><button class="link" data-g="${esc(g)}">${esc(g)} (ligar/desligar)</button></h3>` +
         lista.map(c => `<label><input type="checkbox" data-c="${esc(c.id)}" ${ativas.has(c.id) ? 'checked' : ''}><i style="border-color:${cor(c.id)}">${icone(c.id)}</i><span>${esc(c.nome)}</span><small class="fraco">${c.total}</small></label>`).join('')).join('');
     box.onchange = e => {
       if (e.target.id === 'fEsconder') { Estado.esconder = e.target.checked; salvar(); }
+      else if (e.target.id === 'fNomes') { Estado.nomes = e.target.checked; salvar(); }
       else if (e.target.dataset.c) { e.target.checked ? ativas.add(e.target.dataset.c) : ativas.delete(e.target.dataset.c); gravarFiltros(); }
       pintar();
     };
@@ -396,7 +458,10 @@ const Mapa = (() => {
   function buscar() {
     const q = semAcento($('#mapaBusca').value.trim()), ul = $('#mapaResultados');
     if (q.length < 2) { ul.hidden = true; return; }
-    const achados = pontos.filter(p => semAcento(`${p.t} ${(cats.get(p.c) || {}).nome} ${p.r}`).includes(q)).slice(0, 40);
+    const texto = p => semAcento(`${p.t} ${p.m || ''} ${p.c === 'armasraras' ? p.d : ''} ${(cats.get(p.c) || {}).nome} ${p.r}`);
+    // armas e pontos de veículos primeiro; a lista de modelos para escanear por último
+    const ordem = p => (p.c === 'armasraras' ? 0 : p.c === 'modelos' ? 3 : VEICULOS.includes(p.c) ? 1 : 2);
+    const achados = pontos.filter(p => texto(p).includes(q)).sort((a, b) => ordem(a) - ordem(b)).slice(0, 60);
     ul.innerHTML = achados.map(p => `<li><button data-id="${esc(p.id)}">${icone(p.c)} ${feito(p.id) ? '✓ ' : ''}${esc(p.t)} <small class="fraco">· ${esc((cats.get(p.c) || {}).nome)} · ${esc(p.r)}</small></button></li>`).join('') || '<li class="fraco">Nada encontrado.</li>';
     ul.hidden = false;
     ul.onclick = e => { const b = e.target.closest('button'); if (b) { ul.hidden = true; irPara(b.dataset.id); } };
@@ -419,5 +484,5 @@ const Mapa = (() => {
   }
   const categoria = c => cats.get(c);
 
-  return { iniciar, irPara, mostrarCategoria, categoria, missao, sairMissao, miniatura, medir, pintar, fecharCartao: () => selecionar(null) };
+  return { iniciar, irPara, mostrarCategoria, categoria, veiculo, missao, sairMissao, miniatura, medir, pintar, fecharCartao: () => selecionar(null) };
 })();

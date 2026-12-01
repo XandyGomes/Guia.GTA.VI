@@ -73,6 +73,13 @@ function telaInicio() {
       : '<div class="cartao destaque"><h4>História concluída! 🏆</h4><p>Agora é o 100%: veja o checklist nos Guias.</p></div>'}
     ${abertas.length ? `<a class="cartao aviso" href="#/cap/${prox.cap}"><h4>${abertas.length} opcional(is) esperando antes dela</h4><span class="fraco">${esc(abertas.slice(0, 4).map(m => partesTitulo(m.titulo)[0]).join(' · '))}${abertas.length > 4 ? ' …' : ''}</span></a>` : ''}
     ${portao ? `<a class="cartao ${portao.p.nivel}" href="#/cap/${portao.p.cap}"><h4>⚠️ ${esc(portao.p.titulo)}</h4><span class="fraco">${contarFeitos(itensPortao(portao.p, portao.i))} de ${portao.p.itens.length} feitos. Toque para ver a lista.</span></a>` : ''}
+    <h2>Atalhos</h2>
+    <div class="grade">
+      <a class="cartao" href="#/guia/armasraras"><b>🎁</b>Armas grátis</a>
+      <a class="cartao" href="#/guia/melhores"><b>🏁</b>Melhores veículos</a>
+      <a class="cartao" href="#/guia/veiculos"><b>🚗</b>Onde achar veículos</a>
+      <a class="cartao" href="#/guia/novidades"><b>🆕</b>Novidades</a>
+    </div>
     <h2>Passo a passo por capítulo</h2>${seletorCapitulos(-1)}
     <h2>Meu progresso</h2>
     <div class="grade">
@@ -245,6 +252,7 @@ function telaColecao(id, regiao) {
 
 /* ---------- guias ---------- */
 const GUIAS = [
+  ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'],
   ['trapacas', '🎮', 'Trapaças (códigos)'], ['eggs', '👽', 'Easter eggs e segredos'], ['armas', '🔫', 'Armas'], ['veiculos', '🚗', 'Carros e veículos'],
   ['dinheiro', '💵', 'Como ganhar dinheiro'], ['dicas', '💡', 'Dicas'], ['trofeus', '🏆', 'Troféus'], ['check100', '💯', 'Checklist 100%'],
   ['finais', '🎬', 'Finais e pós-jogo'], ['sobre', 'ℹ️', 'Fontes e créditos'],
@@ -269,7 +277,34 @@ function telaGuia(id) {
   if (!info) return telaGuias();
   let h = `<h2>${info[1]} ${info[2]}</h2>`;
   App.contexto = { titulo: `Guia: ${info[2]}`, texto: '' };
-  if (id === 'trapacas') {
+  const fontes = l => `<p class="fraco">${l.length > 1 ? 'Fontes' : 'Fonte'}: ${l.map(f => link(f, nomeSite(f))).join(' · ')}</p>`;
+  const noMapa = (modelo, rotulo = '📍 Ver no mapa') => `<a class="botao primario" href="#/mapa/v:${encodeURIComponent(modelo)}">${rotulo}</a>`;
+  if (id === 'melhores') {
+    const v = G.melhores, r = v.registrar, x = v.xerife;
+    const lista = l => `<ul class="simples">${l.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
+    h += `<div class="cartao aviso">${esc(v.aviso)} Pesquisa de ${esc(v.pesquisado.split('-').reverse().join('/'))}.</div>
+      <div class="cartao destaque"><h4>🚓 ${esc(x.titulo)}</h4><ol class="como">${x.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>
+        <p class="fraco">${esc(x.avisos)}</p><div class="botoes">${noMapa(x.modelo, '📍 Onde tentar: Bison em Mariana County')}</div>${fontes(x.fontes)}</div>` +
+      v.grupos.map(g => `<h3>${esc(g.titulo)}</h3>${g.lista.map(c => `<div class="cartao"><h4>${esc(c.nome)}</h4><p>${esc(c.porque)}</p>
+        <p><strong>Onde:</strong> ${esc(c.onde)}</p>${c.modelo ? `<div class="botoes">${noMapa(c.modelo)}</div>` : ''}${fontes(c.fontes)}</div>`).join('')}`).join('') +
+      `<h3>Como ficar com um veículo</h3><div class="cartao"><h4>Registrar</h4><ol class="como">${r.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>
+        <h4>Rastreadores</h4>${lista(r.rastreadores)}<p>${esc(r.apreendido)}</p>${fontes(r.fontes)}</div>`;
+  } else if (id === 'armasraras') {
+    const l = [...G.armasraras].sort((a, b) => !!b.destaque - !!a.destaque);
+    const n = contarFeitos(l.map(a => ({ id: a.pino })));
+    h += `<p>Armas e itens parados em casas, galpões, barcos e esconderijos. Marque o que já pegou.</p>
+      <span class="fraco">${n} de ${l.length} locais</span>${barra(n, l.length)}
+      <div class="botoes"><a class="botao primario" href="#/mapa/c:armasraras">🎁 Ver todos no mapa</a></div>${campoFiltro}` +
+      l.map(a => `<div class="cartao ${a.destaque ? 'destaque' : ''}" data-q="${esc(semAcento(`${a.predio} ${a.itens} ${a.como}`))}">
+        <h4>${a.destaque ? '⭐ ' : ''}${esc(a.predio)}</h4><p><strong>${esc(a.itens)}</strong></p><p>${esc(a.como)}</p>
+        ${a.cap ? `<p class="fraco">Capítulo: ${esc(a.cap)}</p>` : ''}${a.perdivel ? `<span class="selo perde">${esc(a.perdivel)}</span>` : ''}
+        ${a.fontes.length < 2 ? '<span class="selo">só uma fonte: confira no jogo</span>' : ''}
+        <div class="botoes"><button class="botao ${feito(a.pino) ? 'feito' : ''}" data-marca="${esc(a.pino)}">${feito(a.pino) ? '✓ Já peguei' : 'Marcar como pego'}</button>
+        <a class="botao primario" href="#/mapa/${esc(a.pino)}">📍 Mapa</a></div>${fontes(a.fontes)}</div>`).join('');
+  } else if (id === 'novidades') {
+    h += G.novidades.map(v => `<div class="cartao"><span class="fraco">${esc(v.data)}</span><h4>${esc(v.titulo)}</h4>
+      <ul class="simples">${v.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>${v.fontes ? fontes(v.fontes) : ''}</div>`).join('');
+  } else if (id === 'trapacas') {
     const nomes = { '↑': 'cima', '↓': 'baixo', '←': 'esquerda', '→': 'direita' };
     const item = t => `<div class="cartao" data-q="${esc(semAcento(t.nome + ' ' + t.efeito + ' ' + t.libera))}"><h4>${esc(t.nome)}</h4><p>${esc(t.efeito)}</p>
       ${t.seq ? `<div class="setas" aria-label="${esc(t.seq.split(/\s+/).map(s => nomes[s] || s).join(', '))}">${t.seq.split(/\s+/).map(s => `<span aria-hidden="true">${esc(s)}</span>`).join('')}</div>` : '<p class="fraco">Sequência de botões ainda não publicada: veja na aba Cheats do jogo depois de liberar.</p>'}
@@ -289,10 +324,10 @@ function telaGuia(id) {
       Object.entries(grupos).map(([g, l]) => `<h3>${esc(g)}</h3>` + l.map(a => caixa('arma-' + slug(a.nome), a.nome + (a.unica ? ' ★ única' : ''),
         [a.como_conseguir, a.local, a.preco, a.dica].filter(Boolean).join(' · '))).join('')).join('');
   } else if (id === 'veiculos') {
-    const aereas = ['helicopteros', 'avioes'].map(c => Mapa.categoria(c)).filter(Boolean);
-    h += `<h3>Helicópteros e aviões no mapa</h3><div class="botoes">${aereas.map(c => `<a class="botao primario" href="#/mapa/c:${c.id}">${c.icone} ${esc(c.nome)} (${c.total})</a>`).join('')}
-      <a class="botao" href="#/mapa/c:${aereas.map(c => c.id).join(',')}">Ver os dois</a></div>
-      <p class="fraco">Toque num ícone para ver o modelo. A presença e o acesso podem variar durante o jogo.</p>` +
+    const tipos = ['super', 'esportivos', 'muscle', 'carros', 'picapes', 'suv', 'motos', 'quadri', 'vans', 'barcos', 'policia', 'helicopteros', 'avioes'].map(c => Mapa.categoria(c)).filter(Boolean);
+    h += `<a class="cartao destaque" href="#/guia/melhores"><h4>🏁 Melhores veículos para velocidade e fuga</h4><span class="fraco">Inclui como registrar e o truque da picape do xerife.</span></a>
+      <h3>Onde achar cada tipo no mapa</h3><div class="botoes">${tipos.map(c => `<a class="botao" href="#/mapa/c:${c.id}">${c.icone} ${esc(c.nome)}</a>`).join('')}</div>
+      <p class="fraco">Toque num ícone para ver os modelos daquele ponto, ou busque o nome do modelo no mapa. A presença e o acesso podem variar.</p>` +
       `${campoFiltro}<h3>Carros raros e especiais: onde pegar</h3>` + G.raros.map(v => caixa('raro-' + slug(v.nome), v.nome, `${v.local} ${v.obs}`,
       v.passos.length ? `<ul class="simples">${v.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : '')).join('')
       + '<h3>Lista de desejos do Randy</h3>' + G.randy.map(v => caixa('randy-' + slug(v.carro), v.carro, `${v.onde}. ${v.obs || ''}`)).join('')
@@ -328,6 +363,7 @@ function telaGuia(id) {
     App.guia.missoes.forEach(m => (m.fontes || []).forEach(guardar));
     App.guia.colecoes.forEach(c => c.fontes.forEach(guardar));
     G.eggs.forEach(e => guardar(e.fonte)); G.raros.forEach(e => guardar(e.fonte));
+    G.armasraras.forEach(a => a.fontes.forEach(guardar)); G.melhores.grupos.forEach(g => g.lista.forEach(c => c.fontes.forEach(guardar)));
     h += `<div class="cartao destaque"><h4>Créditos</h4><p>Desenvolvido por <strong>Prof. Me. Xandy Gomes</strong><br>
       com contribuições de <strong>Claude.IA</strong></p><p>${link('https://github.com/XandyGomes', 'github.com/XandyGomes')}</p></div>
       <div class="cartao"><p>Guia pessoal, feito por fã, sem vínculo com a Rockstar Games ou a Take-Two. Os textos são resumos em palavras próprias; as páginas originais têm fotos e mais detalhes.</p>
@@ -459,6 +495,7 @@ function rotear() {
     } else {
       Mapa.sairMissao();
       if (a && a.startsWith('c:')) Mapa.mostrarCategoria(a.slice(2).split(','));
+      else if (a && a.startsWith('v:')) Mapa.veiculo(a.slice(2));
       else if (a) Mapa.irPara(a); else Mapa.pintar();
     }
     return;

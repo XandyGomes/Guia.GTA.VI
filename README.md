@@ -102,7 +102,7 @@ O guia abre em `http://localhost:8060`. No Windows, também dá para usar `inici
 
 ## 📊 Estado do conteúdo
 
-Pesquisa de **27/11/2026**. O jogo é recente e os guias da internet ainda estão sendo escritos.
+Pesquisa de **01/12/2026**. O jogo é recente e os guias da internet ainda estão sendo escritos.
 
 | Conteúdo | Situação |
 |---|---|
@@ -110,6 +110,8 @@ Pesquisa de **27/11/2026**. O jogo é recente e os guias da internet ainda estã
 | Cartas colecionáveis | ✅ 18 conjuntos com todas as posições no mapa |
 | Flamingos de cocaína | ✅ 125 locais no mapa (o 100% pede 100) |
 | Cofres | ✅ 374 no mapa, com a senha |
+| Veículos | ✅ pontos separados por tipo (carros, motos, picapes, barcos, aéreos e outros) |
+| Armas grátis em casas e galpões | 🟡 46 locais reunidos de guias, alguns com uma só fonte |
 | Lugares das missões | 🟡 a maioria marcada; algumas só têm a região ou nenhum lugar fixo |
 | Trapaças | 🟡 61 listadas, 18 com a sequência de botões |
 | Animais de caça | 🟡 posições aproximadas |

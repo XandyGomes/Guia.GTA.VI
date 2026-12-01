@@ -78,6 +78,10 @@ const IA = (() => {
       const l = App.mapa.pontos.filter(p => p.c === cat);
       for (let i = 0; i < l.length; i += 12) add(`${nome} no mapa (helicóptero avião aeronave, onde achar)`, l.slice(i, i + 12).map(p => `${p.t} [${p.r}] ${p.d.split('. Ponto')[0]}`).join(' | '));
     });
+    G.armasraras.forEach(a => add(`Arma grátis escondida (casa galpão prédio): ${a.itens} em ${a.predio}`, `${a.como} ${a.cap ? `Capítulo ${a.cap}.` : ''} ${a.perdivel || ''}`));
+    G.melhores.grupos.forEach(g => add(`Melhores veículos ${g.titulo} velocidade fuga rápido`, g.lista.map(c => `${c.nome}: ${c.porque} Onde: ${c.onde}`).join(' | ')));
+    add('Como registrar guardar ficar com carro veículo roubado rastreador apreendido', [...G.melhores.registrar.passos, ...G.melhores.registrar.rastreadores, G.melhores.registrar.apreendido].join(' '));
+    add('Picape da polícia xerife para registrar', `${G.melhores.xerife.passos.join(' ')} ${G.melhores.xerife.avisos}`);
     G.armas.forEach(a => add(`Arma ${a.nome} (${a.categoria})`, `${a.como_conseguir} ${a.local} preço ${a.preco} ${a.dica}`));
     G.raros.forEach(v => add(`Veículo raro ${v.nome} (${v.tipo})`, `${v.local} ${v.passos.join(' ')} ${v.obs}`));
     G.randy.forEach(v => add(`Carro da lista do Randy ${v.carro}`, `${v.onde} ${v.obs}`));

@@ -3,7 +3,7 @@
 const App = { guia: null, mapa: null, contexto: null };
 
 const CHAVE = 'guia-leonida-v1';
-const PADRAO = { feitos: {}, passos: {}, check: {}, cap: 1, spoiler: true, esconder: false, filtros: null };
+const PADRAO = { feitos: {}, passos: {}, check: {}, cap: 1, spoiler: true, esconder: false, filtros: null, nomes: true };
 const Estado = (() => {
   let dados;
   try { dados = Object.assign({}, PADRAO, JSON.parse(localStorage.getItem(CHAVE) || '{}')); }
