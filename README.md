@@ -111,7 +111,8 @@ Pesquisa de **01/12/2026**. O jogo é recente e os guias da internet ainda estã
 | Flamingos de cocaína | ✅ 125 locais no mapa (o 100% pede 100) |
 | Cofres | ✅ 374 no mapa, com a senha |
 | Veículos | ✅ pontos separados por tipo (carros, motos, picapes, barcos, aéreos e outros) |
-| Armas grátis em casas e galpões | 🟡 46 locais reunidos de guias, alguns com uma só fonte |
+| Armas grátis em casas, galpões e contêineres | 🟡 49 locais reunidos de guias, alguns com uma só fonte |
+| Contêineres e caixas SCOOP | ✅ 309 pontos para marcar (a fonte não informa o conteúdo) |
 | Lugares das missões | 🟡 a maioria marcada; algumas só têm a região ou nenhum lugar fixo |
 | Trapaças | 🟡 61 listadas, 18 com a sequência de botões |
 | Animais de caça | 🟡 posições aproximadas |
