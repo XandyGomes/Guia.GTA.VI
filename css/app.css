@@ -90,6 +90,12 @@ p{margin:8px 0}
 .lugares small{display:block;color:var(--fraco)}
 .lugares b{color:var(--agua);font-size:22px}
 
+.senha{border-top:1px solid var(--borda);padding:10px 0}
+.senha:first-of-type{border-top:0}
+.senha p{margin:6px 0}
+.codigo{display:inline-block;font-family:ui-monospace,Consolas,monospace;font-size:28px;letter-spacing:.12em;background:#0e0b17;color:var(--amarelo);border:1px solid var(--amarelo);border-radius:10px;padding:4px 14px;overflow-wrap:anywhere}
+.codigo.menor{font-size:1em;letter-spacing:.06em;padding:0 6px;border-radius:6px}
+.codigo.semcodigo{font-size:16px;letter-spacing:0}
 .como{padding-left:22px;margin:10px 0}
 .como li{margin:6px 0}
 .campo{display:block;margin:10px 0;font-size:14px;color:var(--fraco)}

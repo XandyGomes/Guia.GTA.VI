@@ -48,6 +48,7 @@ function linhaMissao(m, proxima) {
       <span class="selo ${m.tipo === 'opcional' ? 'op' : 'hist'}">${m.tipo === 'opcional' ? 'opcional' : 'história'}</span>
       ${m.grupo && !escondida ? `<span class="selo">${esc(m.grupo)}</span>` : ''}
       ${m.perdivel ? '<span class="selo perde">atenção: pode perder</span>' : ''}
+      ${m.senhas && !escondida ? '<span class="selo">🔐 tem senha</span>' : ''}
     </a></div>`;
 }
 
@@ -75,6 +76,7 @@ function telaInicio() {
     ${portao ? `<a class="cartao ${portao.p.nivel}" href="#/cap/${portao.p.cap}"><h4>⚠️ ${esc(portao.p.titulo)}</h4><span class="fraco">${contarFeitos(itensPortao(portao.p, portao.i))} de ${portao.p.itens.length} feitos. Toque para ver a lista.</span></a>` : ''}
     <h2>Atalhos</h2>
     <div class="grade">
+      <a class="cartao" href="#/guia/senhas"><b>🔐</b>Senhas e códigos</a>
       <a class="cartao" href="#/guia/armasraras"><b>🎁</b>Armas grátis</a>
       <a class="cartao" href="#/guia/melhores"><b>🏁</b>Melhores veículos</a>
       <a class="cartao" href="#/guia/veiculos"><b>🚗</b>Onde achar veículos</a>
@@ -131,6 +133,20 @@ function ondeFica(m) {
     <ol class="lugares">${m.locais.map((l, i) => `<li><a href="#/mapa/m:${esc(m.id)}/${i}"><i>${i + 1}</i><span>${esc(l.nome)}
       <small>${[l.r ? 'região aproximada' : '', passos(l)].filter(Boolean).join(' · ')}</small></span><b>›</b></a></li>`).join('')}</ol>${botoes}`;
 }
+/* Um cartão de senha, usado na tela da missão e no guia de senhas. */
+function cartaoSenha(e, extra = '') {
+  const certeza = e.varia ? `<span class="selo perde">${e.codigo ? 'pode variar' : 'a senha varia'}</span>` : e.fontes.length === 1 ? '<span class="selo">só uma fonte: confira no jogo</span>' : '';
+  return `<div class="senha">
+    ${e.codigo ? `<b class="codigo">${esc(e.codigo)}</b>` : '<b class="codigo semcodigo">descubra na hora</b>'}${(e.outras || []).map(o => `<span class="fraco"> ou </span><b class="codigo menor">${esc(o)}</b>`).join('')}
+    <p><strong>${esc(e.onde)}</strong></p>${e.como ? `<p class="fraco">${esc(e.como)}</p>` : ''}${certeza}${extra}
+    ${e.mapa ? `<div class="botoes"><a class="botao" href="#/mapa/${esc(e.mapa)}">📍 Ver o cofre no mapa</a></div>` : ''}
+    ${e.fontes.length ? `<p class="fraco">${e.fontes.length > 1 ? 'Fontes' : 'Fonte'}: ${e.fontes.map(f => link(f, nomeSite(f))).join(' · ')}</p>` : ''}</div>`;
+}
+const senhasDaMissao = m => (m.senhas ? `<div class="cartao destaque"><h4>🔐 Senhas desta missão</h4>${m.senhas.map(e => cartaoSenha(e)).join('')}</div>` : '');
+/* Destaca, dentro do passo a passo, os números que são senhas da missão. */
+const passoComSenha = (m, texto) => (m.senhas || []).flatMap(e => [e.codigo, ...(e.outras || [])]).filter(c => /^\d{4,6}$/.test(c))
+  .reduce((t, c) => t.replace(new RegExp(`(?<![\\d])${c}(?![\\d])`, 'g'), `<b class="codigo menor">${c}</b>`), esc(texto));
+
 const lugaresDoPasso = (m, i) => {
   const l = m.locais.map((x, n) => [x, n]).filter(([x]) => x.passos.includes(i));
   return l.length ? `<span class="onde">${l.map(([x, n]) => `<a href="#/mapa/m:${esc(m.id)}/${n}">📍 ${n + 1}. ${esc(x.nome)}</a>`).join('')}</span>` : '';
@@ -148,7 +164,7 @@ function telaMissao(id, revelar) {
     $('#btRevelar').onclick = () => telaMissao(id, true);
     return;
   }
-  App.contexto = { titulo: `Missão ${m.titulo} (capítulo ${m.cap || 'livre'})`, texto: `Locais: ${m.locais.map(l => l.nome).join('; ') || '-'}. Passos: ${m.passos.join(' ')} Escolhas: ${m.escolhas || '-'} Perdível: ${m.perdivel || '-'} Itens: ${m.itens || '-'} Recompensa: ${m.recompensa || '-'}` };
+  App.contexto = { titulo: `Missão ${m.titulo} (capítulo ${m.cap || 'livre'})`, texto: `Senhas: ${(m.senhas || []).map(e => `${e.codigo || 'varia'} (${e.onde})`).join('; ') || '-'}. Locais: ${m.locais.map(l => l.nome).join('; ') || '-'}. Passos: ${m.passos.join(' ')} Escolhas: ${m.escolhas || '-'} Perdível: ${m.perdivel || '-'} Itens: ${m.itens || '-'} Recompensa: ${m.recompensa || '-'}` };
   const marcados = new Set(Estado.passos[id] || []);
   const portoes = App.guia.portoes.map((p, i) => ({ p, i })).filter(({ p }) => p.cap === m.cap && p.antes === m.k);
   const bloco = (titulo, texto, classe = '') => texto ? `<div class="cartao ${classe}"><h4>${titulo}</h4><p>${esc(texto)}</p></div>` : '';
@@ -157,10 +173,11 @@ function telaMissao(id, revelar) {
     <span class="selo">${m.cap ? 'capítulo ' + m.cap : 'qualquer capítulo'}</span>${m.quem ? `<span class="selo">${esc(m.quem)}</span>` : ''}
     <h2>${esc(nome)}</h2>${objetivo ? `<p class="fraco">No jogo: ${esc(objetivo)}</p>` : ''}${m.resumo ? `<p>${esc(m.resumo)}</p>` : ''}
     ${portoes.map(({ p, i }) => cartaoPortao(p, i)).join('')}
+    ${senhasDaMissao(m)}
     ${bloco('⚠️ Atenção: pode perder', m.perdivel, 'perigo')}
     ${ondeFica(m)}
     <h3>Passo a passo <span class="fraco">(toque para riscar)</span></h3>
-    <ol class="passos">${m.passos.map((p, i) => `<li data-passo="${i}" class="${marcados.has(i) ? 'ok' : ''}" tabindex="0"><span class="texto">${esc(p)}</span>${lugaresDoPasso(m, i)}</li>`).join('')}</ol>
+    <ol class="passos">${m.passos.map((p, i) => `<li data-passo="${i}" class="${marcados.has(i) ? 'ok' : ''}" tabindex="0"><span class="texto">${passoComSenha(m, p)}</span>${lugaresDoPasso(m, i)}</li>`).join('')}</ol>
     ${bloco('Escolhas', m.escolhas)}
     ${bloco('🔎 Itens e segredos na missão', m.itens)}
     ${m.dicas && m.dicas.length ? `<div class="cartao"><h4>💡 Dicas</h4><ul class="simples">${m.dicas.map(d => `<li>${esc(d)}</li>`).join('')}</ul></div>` : ''}
@@ -252,7 +269,7 @@ function telaColecao(id, regiao) {
 
 /* ---------- guias ---------- */
 const GUIAS = [
-  ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'],
+  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'],
   ['trapacas', '🎮', 'Trapaças (códigos)'], ['eggs', '👽', 'Easter eggs e segredos'], ['armas', '🔫', 'Armas'], ['veiculos', '🚗', 'Carros e veículos'],
   ['dinheiro', '💵', 'Como ganhar dinheiro'], ['dicas', '💡', 'Dicas'], ['trofeus', '🏆', 'Troféus'], ['check100', '💯', 'Checklist 100%'],
   ['finais', '🎬', 'Finais e pós-jogo'], ['sobre', 'ℹ️', 'Fontes e créditos'],
@@ -279,7 +296,22 @@ function telaGuia(id) {
   App.contexto = { titulo: `Guia: ${info[2]}`, texto: '' };
   const fontes = l => `<p class="fraco">${l.length > 1 ? 'Fontes' : 'Fonte'}: ${l.map(f => link(f, nomeSite(f))).join(' · ')}</p>`;
   const noMapa = (modelo, rotulo = '📍 Ver no mapa') => `<a class="botao primario" href="#/mapa/v:${encodeURIComponent(modelo)}">${rotulo}</a>`;
-  if (id === 'melhores') {
+  if (id === 'senhas') {
+    // o nome da missão só aparece se o capítulo dela já foi alcançado
+    const nomeMissao = k => {
+      const m = App.guia.missoes.find(x => x.k === k);
+      if (!m) return '';
+      return oculto(m.cap) ? `<span class="selo">missão do capítulo ${m.cap}</span>` : `<a class="selo hist" href="#/m/${esc(m.id)}">cap. ${m.cap} · ${esc(partesTitulo(m.titulo)[0])}</a>`;
+    };
+    h += `<p>Cofres de lojas e bancos assaltados no modo livre têm senha sorteada: use a chave de fenda nos pequenos ou a bomba adesiva.</p>${campoFiltro}` +
+      G.senhas.grupos.map(g => `<h3>${esc(g.titulo)}</h3>${g.lista.map(e => {
+        const missoes = (e.missao || []).map(nomeMissao).join(' ');
+        const escondida = (e.missao || []).length && e.missao.every(k => oculto((App.guia.missoes.find(x => x.k === k) || {}).cap));
+        const busca = esc(semAcento(`${e.codigo} ${e.onde} ${e.como} ${(e.missao || []).join(' ')}`));
+        return `<div class="cartao" data-q="${busca}">${escondida ? `${missoes}<p class="fraco">Escondida para não dar spoiler. Abra a missão para ver, ou desligue em Ajustes.</p>` : cartaoSenha(e, missoes ? `<p>${missoes}</p>` : '')}</div>`;
+      }).join('')}`).join('') +
+      `<p class="fraco">Pesquisa de ${esc(G.senhas.pesquisado.split('-').reverse().join('/'))}. Os demais cofres, com a senha, estão no <a href="#/mapa/c:cofres">mapa</a>.</p>`;
+  } else if (id === 'melhores') {
     const v = G.melhores, r = v.registrar, x = v.xerife;
     const lista = l => `<ul class="simples">${l.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`;
     h += `<div class="cartao aviso">${esc(v.aviso)} Pesquisa de ${esc(v.pesquisado.split('-').reverse().join('/'))}.</div>
@@ -363,6 +395,7 @@ function telaGuia(id) {
     App.guia.missoes.forEach(m => (m.fontes || []).forEach(guardar));
     App.guia.colecoes.forEach(c => c.fontes.forEach(guardar));
     G.eggs.forEach(e => guardar(e.fonte)); G.raros.forEach(e => guardar(e.fonte));
+    G.senhas.grupos.forEach(g => g.lista.forEach(e => e.fontes.forEach(guardar)));
     G.armasraras.forEach(a => a.fontes.forEach(guardar)); G.melhores.grupos.forEach(g => g.lista.forEach(c => c.fontes.forEach(guardar)));
     h += `<div class="cartao destaque"><h4>Créditos</h4><p>Desenvolvido por <strong>Prof. Me. Xandy Gomes</strong><br>
       com contribuições de <strong>Claude.IA</strong></p><p>${link('https://github.com/XandyGomes', 'github.com/XandyGomes')}</p></div>

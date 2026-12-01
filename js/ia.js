@@ -78,6 +78,8 @@ const IA = (() => {
       const l = App.mapa.pontos.filter(p => p.c === cat);
       for (let i = 0; i < l.length; i += 12) add(`${nome} no mapa (helicóptero avião aeronave, onde achar)`, l.slice(i, i + 12).map(p => `${p.t} [${p.r}] ${p.d.split('. Ponto')[0]}`).join(' | '));
     });
+    G.senhas.grupos.forEach(g => g.lista.forEach(e => add(`Senha código cofre: ${e.onde}`, `${e.codigo || 'varia'} ${(e.outras || []).join(' ')} ${e.como} ${e.varia ? '(pode variar)' : ''}`,
+      (App.guia.missoes.find(m => (e.missao || []).includes(m.k)) || {}).cap || 0)));
     G.armasraras.forEach(a => add(`Arma grátis escondida (casa galpão prédio): ${a.itens} em ${a.predio}`, `${a.como} ${a.cap ? `Capítulo ${a.cap}.` : ''} ${a.perdivel || ''}`));
     G.melhores.grupos.forEach(g => add(`Melhores veículos ${g.titulo} velocidade fuga rápido`, g.lista.map(c => `${c.nome}: ${c.porque} Onde: ${c.onde}`).join(' | ')));
     add('Como registrar guardar ficar com carro veículo roubado rastreador apreendido', [...G.melhores.registrar.passos, ...G.melhores.registrar.rastreadores, G.melhores.registrar.apreendido].join(' '));
