@@ -17,6 +17,8 @@ const Mapa = (() => {
   let foco = null;    // missão em destaque: { m, pinos, escolhido }
   let recorte = null, recorteAjuste = false; // só os pontos de um veículo
   let rotulos = [];   // nomes das regiões
+  let fotos = {};     // modelo -> [arquivo na GTA Wiki, jogo da imagem]
+  let antesDoSo = null; // filtros que valiam antes de "mostrar só"
 
   const icone = c => (cats.get(c) || {}).icone || '📍';
   const cor = c => (cats.get(c) || {}).cor || '#d8d2f0';
@@ -24,6 +26,7 @@ const Mapa = (() => {
   function iniciar(dados) {
     pontos = dados.pontos;
     rotulos = dados.rotulos || [];
+    fotos = dados.fotos || {};
     porId = new Map(pontos.map(p => [p.id, p]));
     cats = new Map(dados.categorias.map(c => [c.id, c]));
     const salvas = Estado.filtros, conhecidas = (salvas || []).filter(c => cats.has(c));
@@ -35,8 +38,9 @@ const Mapa = (() => {
     $('#btMais').onclick = () => zoom(1.6);
     $('#btMenos').onclick = () => zoom(1 / 1.6);
     $('#btTudo').onclick = () => (foco ? enquadrarLocais(foco.pinos) : enquadrar());
-    $('#btFiltros').onclick = () => { const p = $('#mapaFiltros'); p.hidden = !p.hidden; if (!p.hidden) { sairMissao(); painelFiltros(); } };
+    $('#btFiltros').onclick = () => { const p = $('#mapaFiltros'); p.hidden = !p.hidden; $('#mapaResultados').hidden = true; if (!p.hidden) { sairMissao(); painelFiltros(); } };
     $('#mapaBusca').oninput = buscar;
+    $('#mapaBusca').onfocus = buscar;
     pronto = true;
   }
 
@@ -333,6 +337,7 @@ const Mapa = (() => {
     abrirCartao(`<span class="selo">${icone(p.c)} ${esc(cat.nome)}</span>${p.r ? `<span class="selo">${esc(p.r)}</span>` : ''}${p.a ? '<span class="selo perde">posição aproximada</span>' : ''}
       <h4>${esc(p.t || cat.nome)}</h4>
       ${texto && texto !== p.t ? `<p>${esc(texto)}</p>` : ''}
+      ${galeria(p)}
       ${p.d && !texto.includes(p.d) && !p.d.includes(texto) ? `<p class="fraco">${esc(p.d)}</p>` : ''}
       ${rel && rel.item.obs ? `<p class="fraco">${esc(rel.item.obs)}</p>` : ''}
       <div class="botoes">
@@ -345,7 +350,37 @@ const Mapa = (() => {
     $('#mcFeito').onclick = () => { alternar(p.id); selecionar(p); };
     $('#mcFechar').onclick = () => selecionar(null);
     $('#mcIA').onclick = () => IA.abrir();
+    // sem internet ou foto removida: some sem deixar buraco
+    $$('#mapaCartao figure img').forEach(i => { i.onerror = () => i.closest('figure').remove(); });
     pintar();
+  }
+
+  /* ---------- fotos dos veículos ---------- */
+  const palavras = s => ` ${semAcento(s).replace(/\(.*?\)/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+  // a chave que aparece mais ao fim do nome é o modelo ("Emperor Sultan" é um Sultan)
+  function modeloDe(nome) {
+    const n = palavras(nome);
+    let melhor = null, fim = -1;
+    for (const k of Object.keys(fotos)) {
+      const q = palavras(k), i = n.lastIndexOf(q);
+      if (i >= 0 && (i + q.length > fim || (i + q.length === fim && k.length > melhor.length))) { melhor = k; fim = i + q.length; }
+    }
+    return melhor;
+  }
+  function galeria(p) {
+    if (!VEICULOS.includes(p.c)) return '';
+    const nomes = (p.m || p.t).split('|'), usados = new Set(), figs = [];
+    for (const nome of nomes) {
+      const k = modeloDe(nome);
+      if (!k || usados.has(k)) continue;
+      usados.add(k);
+      const [caminho, jogo] = fotos[k], [a, b, arq] = caminho.split('/');
+      const url = `https://static.wikia.nocookie.net/gtawiki/images/${a}/${b}/${encodeURIComponent(arq)}/revision/latest`;
+      const origem = jogo === 'VI' ? 'GTA VI' : `de outro jogo da série${jogo ? ` (${jogo === 'O' ? 'GTA Online' : `GTA ${jogo}`})` : ''}`;
+      figs.push(`<figure><a href="https://gta.fandom.com/wiki/File:${encodeURIComponent(arq)}" target="_blank" rel="noopener noreferrer"><img src="${url}/scale-to-width-down/480" alt="Foto: ${esc(nome)}" loading="lazy" referrerpolicy="no-referrer"></a>
+        <figcaption><b>${esc(nome)}</b><br>imagem ${origem} · GTA Wiki</figcaption></figure>`);
+    }
+    return figs.length ? `<div class="fotos">${figs.join('')}</div>` : '';
   }
 
   /* ---------- modo missão ---------- */
@@ -426,24 +461,39 @@ const Mapa = (() => {
     pintar();
   }
 
+  // categorias que se fotografam com o app WAiNK
+  const doWaink = () => [...cats.values()].filter(c => c.grupo.includes('WAiNK'));
+  const totalWaink = () => doWaink().reduce((s, c) => s + c.total, 0);
+
   function painelFiltros() {
     const box = $('#mapaFiltros');
     const grupos = {};
-    for (const c of cats.values()) (grupos[c.grupo] ||= []).push(c);
-    box.innerHTML = `<div class="botoes"><button class="botao" data-f="tudo">Mostrar tudo</button><button class="botao" data-f="nada">Ocultar tudo</button><button class="botao primario" data-f="ok">Pronto</button></div>
+    for (const c of doWaink()) (grupos[c.grupo] ||= []).push(c);   // a estrela vem primeiro
+    for (const c of cats.values()) if (!c.grupo.includes('WAiNK')) (grupos[c.grupo] ||= []).push(c);
+    box.innerHTML = `<input type="search" id="fBusca" placeholder="Procurar filtro (ex.: container, moto)" autocomplete="off">
+      <div class="botoes"><button class="botao" data-f="tudo">Mostrar tudo</button><button class="botao" data-f="nada">Ocultar tudo</button><button class="botao primario" data-f="ok">Pronto</button></div>
+      <button class="botao" data-so="waink">⭐ Mostrar só o que se fotografa (${totalWaink()})</button>
       <label><input type="checkbox" id="fNomes" ${Estado.nomes !== false ? 'checked' : ''}><span>Mostrar nomes das regiões</span></label>
       <label><input type="checkbox" id="fEsconder" ${Estado.esconder ? 'checked' : ''}><span>Esconder o que já peguei</span></label>` +
       Object.entries(grupos).map(([g, lista]) => `<h3><button class="link" data-g="${esc(g)}">${esc(g)} (ligar/desligar)</button></h3>` +
-        lista.map(c => `<label><input type="checkbox" data-c="${esc(c.id)}" ${ativas.has(c.id) ? 'checked' : ''}><i style="border-color:${cor(c.id)}">${icone(c.id)}</i><span>${esc(c.nome)}</span><small class="fraco">${c.total}</small></label>`).join('')).join('');
+        lista.map(c => `<div class="fLinha" data-g="${esc(g)}" data-q="${esc(chave(`${c.nome} ${g}`))}"><label><input type="checkbox" data-c="${esc(c.id)}" ${ativas.has(c.id) ? 'checked' : ''}><i style="border-color:${cor(c.id)}">${icone(c.id)}</i><span>${esc(c.nome)}</span><small class="fraco">${c.total}</small></label><button class="so" data-so="${esc(c.id)}">só este</button></div>`).join('')).join('');
+    $('#fBusca').oninput = e => {
+      const termos = chave(e.target.value).split(' ').filter(Boolean);
+      box.querySelectorAll('.fLinha').forEach(l => { l.hidden = !termos.every(t => l.dataset.q.includes(t)); });
+      box.querySelectorAll('h3').forEach(h => { h.hidden = ![...box.querySelectorAll('.fLinha')].some(l => !l.hidden && l.dataset.g === h.firstElementChild.dataset.g); });
+    };
     box.onchange = e => {
+      if (e.target.id === 'fBusca') return;
       if (e.target.id === 'fEsconder') { Estado.esconder = e.target.checked; salvar(); }
       else if (e.target.id === 'fNomes') { Estado.nomes = e.target.checked; salvar(); }
-      else if (e.target.dataset.c) { e.target.checked ? ativas.add(e.target.dataset.c) : ativas.delete(e.target.dataset.c); gravarFiltros(); }
+      else if (e.target.dataset.c) { fimDoSo(); e.target.checked ? ativas.add(e.target.dataset.c) : ativas.delete(e.target.dataset.c); gravarFiltros(); }
       pintar();
     };
     box.onclick = e => {
       const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.so) { box.hidden = true; mostrarSo(b.dataset.so); return; }
       if (b.dataset.f === 'ok') { box.hidden = true; return; }
+      fimDoSo();
       if (b.dataset.f === 'tudo') ativas = new Set(cats.keys());
       if (b.dataset.f === 'nada') ativas = new Set();
       if (b.dataset.g) {
@@ -455,16 +505,59 @@ const Mapa = (() => {
   }
   function gravarFiltros() { Estado.filtros = [...ativas]; salvar(); }
 
+  // compara sem acento, sem plural e com os apelidos que as pessoas digitam
+  const APELIDOS = { container: 'conteiner', containers: 'conteiner', conteineres: 'conteiner', camionete: 'picape', camionetes: 'picape',
+    caminhonete: 'picape', caminhonetes: 'picape', avioes: 'aviao', helicopteros: 'helicoptero', policial: 'policia', policiais: 'policia' };
+  const chave = s => semAcento(s).split(/[^a-z0-9]+/).filter(Boolean)
+    .map(w => APELIDOS[w] || (w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w)).join(' ');
+  let indice = null;
   function buscar() {
-    const q = semAcento($('#mapaBusca').value.trim()), ul = $('#mapaResultados');
-    if (q.length < 2) { ul.hidden = true; return; }
-    const texto = p => semAcento(`${p.t} ${p.m || ''} ${p.c === 'armasraras' ? p.d : ''} ${(cats.get(p.c) || {}).nome} ${p.r}`);
+    const termos = chave($('#mapaBusca').value).split(' ').filter(Boolean), ul = $('#mapaResultados');
+    if (termos.join('').length < 2) { ul.hidden = true; return; }
+    $('#mapaFiltros').hidden = true;
+    const bate = t => termos.every(q => t.includes(q));
+    indice ||= pontos.map(p => [p, chave(`${p.t} ${p.m || ''} ${p.c === 'armasraras' ? p.d : ''} ${(cats.get(p.c) || {}).nome} ${p.r}`)]);
     // armas e pontos de veículos primeiro; a lista de modelos para escanear por último
     const ordem = p => (p.c === 'armasraras' ? 0 : p.c === 'modelos' ? 3 : VEICULOS.includes(p.c) ? 1 : 2);
-    const achados = pontos.filter(p => texto(p).includes(q)).sort((a, b) => ordem(a) - ordem(b)).slice(0, 60);
-    ul.innerHTML = achados.map(p => `<li><button data-id="${esc(p.id)}">${icone(p.c)} ${feito(p.id) ? '✓ ' : ''}${esc(p.t)} <small class="fraco">· ${esc((cats.get(p.c) || {}).nome)} · ${esc(p.r)}</small></button></li>`).join('') || '<li class="fraco">Nada encontrado.</li>';
+    const filtros = [...cats.values()].filter(c => bate(chave(`${c.nome} ${c.grupo.includes('WAiNK') ? 'foto fotografar estrela estrelinha' : ''}`)));
+    const tudoWaink = bate(chave('tudo waink foto fotografar estrela estrelinha escanear'))
+      ? `<li class="filtro"><span>⭐ Tudo para fotografar <small class="fraco">${totalWaink()}</small></span><button class="botao primario" data-so="waink">Mostrar só</button></li>` : '';
+    const todos = indice.filter(([, t]) => bate(t)).map(([p]) => p).sort((a, b) => ordem(a) - ordem(b));
+    const itensFiltro = filtros.map(c => `<li class="filtro"><span>${icone(c.id)} ${esc(c.nome)} <small class="fraco">${c.total}</small></span>
+      <button class="botao primario" data-so="${esc(c.id)}">Mostrar só</button>
+      <button class="botao ${ativas.has(c.id) ? 'feito' : ''}" data-liga="${esc(c.id)}">${ativas.has(c.id) ? '✓ ligado' : '+ somar'}</button></li>`).join('');
+    const itens = todos.slice(0, 60).map(p => `<li><button data-id="${esc(p.id)}">${icone(p.c)} ${feito(p.id) ? '✓ ' : ''}${esc(p.t)} <small class="fraco">· ${esc((cats.get(p.c) || {}).nome)} · ${esc(p.r)}</small></button></li>`).join('');
+    ul.innerHTML = (itensFiltro || tudoWaink ? `<li class="titulo">Filtros</li>${tudoWaink}${itensFiltro}` : '') +
+      (itens ? `<li class="titulo">Locais (${todos.length}${todos.length > 60 ? ', mostrando 60' : ''})</li>${itens}` : '') ||
+      '<li class="fraco">Nada encontrado.</li>';
     ul.hidden = false;
-    ul.onclick = e => { const b = e.target.closest('button'); if (b) { ul.hidden = true; irPara(b.dataset.id); } };
+    ul.onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.liga) {
+        const c = b.dataset.liga;
+        sairMissao();
+        ativas.has(c) ? ativas.delete(c) : ativas.add(c);
+        gravarFiltros(); buscar(); pintar(); return;
+      }
+      ul.hidden = true; $('#mapaBusca').blur();
+      if (b.dataset.so) mostrarSo(b.dataset.so); else irPara(b.dataset.id);
+    };
+  }
+  /* Mostra uma categoria sozinha, com um aviso para voltar aos filtros de antes. */
+  function mostrarSo(id) {
+    const antes = antesDoSo || [...ativas];
+    const c = id === 'waink' ? { nome: 'o que se fotografa', total: totalWaink() } : cats.get(id);
+    mostrarCategoria(id === 'waink' ? doWaink().map(x => x.id) : id);
+    antesDoSo = antes;
+    const faixa = $('#mapaMissao');
+    faixa.innerHTML = `<span><b>${id === 'waink' ? '⭐' : icone(id)} Só ${esc(c.nome)}</b><small>${c.total} no mapa</small></span><button class="botao" id="msVoltar">Voltar aos filtros</button>`;
+    faixa.hidden = false;
+    $('#msVoltar').onclick = () => { ativas = new Set(antesDoSo); gravarFiltros(); fimDoSo(); pintar(); };
+  }
+  function fimDoSo() {
+    if (!antesDoSo) return;
+    antesDoSo = null;
+    $('#mapaMissao').hidden = true;
   }
 
   function irPara(id) {
@@ -476,6 +569,7 @@ const Mapa = (() => {
   }
   function mostrarCategoria(lista) {
     const validas = [].concat(lista).filter(c => cats.has(c));
+    if (validas.length) fimDoSo();
     if (!validas.length) return;
     sairMissao();
     ativas = new Set(validas); gravarFiltros();

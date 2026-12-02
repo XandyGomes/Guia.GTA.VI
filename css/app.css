@@ -118,8 +118,22 @@ summary{cursor:pointer;font-weight:600}
 #mapaCanvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
 .mapa-barra{position:absolute;top:8px;left:8px;right:8px;display:flex;gap:8px;max-width:620px}
 .mapa-barra input{box-shadow:0 2px 10px #0007}
-#mapaResultados{position:absolute;top:58px;left:8px;right:8px;max-width:620px;max-height:45%;overflow:auto;list-style:none;margin:0;padding:4px;background:var(--cartao);border:1px solid var(--borda);border-radius:10px;z-index:4}
-#mapaResultados button{display:block;width:100%;text-align:left;background:none;border:0;padding:9px;border-bottom:1px solid var(--borda)}
+#mapaResultados{position:absolute;top:58px;left:8px;right:8px;max-width:620px;max-height:calc(100% - 90px);overflow:auto;list-style:none;margin:0;padding:4px;background:var(--cartao);border:1px solid var(--borda);border-radius:10px;z-index:4}
+#mapaResultados button[data-id]{display:block;width:100%;text-align:left;background:none;border:0;padding:9px;border-bottom:1px solid var(--borda)}
+#mapaResultados{z-index:6}
+#mapaResultados .titulo{padding:8px 9px 4px;font-size:12px;font-weight:800;text-transform:uppercase;color:var(--fraco)}
+#mapaResultados .filtro{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:6px 9px;border-bottom:1px solid var(--borda)}
+#mapaResultados .filtro span{flex:1 1 150px}
+#mapaResultados .filtro .botao{min-height:36px;padding:5px 10px;font-size:14px}
+.fLinha{display:flex;gap:6px;align-items:center}
+.fLinha[hidden],.painel h3[hidden]{display:none}
+.fLinha label{flex:1}
+.fLinha .so{background:none;border:1px solid var(--borda);border-radius:20px;padding:5px 9px;font-size:12px;white-space:nowrap}
+.painel #fBusca{width:100%;margin-bottom:8px}
+.fotos{display:flex;gap:8px;overflow-x:auto;margin:8px 0}
+.fotos figure{flex:0 0 85%;max-width:300px;margin:0;font-size:12px;color:var(--fraco)}
+.fotos figure:only-child{flex-basis:100%}
+.fotos img{display:block;width:100%;height:130px;object-fit:cover;border-radius:10px;background:#1b1530}
 .mapa-zoom{position:absolute;right:8px;top:64px;display:flex;flex-direction:column;gap:6px}
 .mapa-zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--borda);background:var(--cartao);font-size:22px}
 .painel{position:absolute;inset:58px 8px 8px 8px;max-width:460px;overflow:auto;background:rgba(32,26,49,.98);border:1px solid var(--borda);border-radius:14px;padding:12px;z-index:6}

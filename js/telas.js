@@ -269,7 +269,7 @@ function telaColecao(id, regiao) {
 
 /* ---------- guias ---------- */
 const GUIAS = [
-  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'],
+  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'], ['glitches', '🐞', 'Glitches'], ['waink', '⭐', 'Fotografar (WAiNK)'],
   ['trapacas', '🎮', 'Trapaças (códigos)'], ['eggs', '👽', 'Easter eggs e segredos'], ['armas', '🔫', 'Armas'], ['veiculos', '🚗', 'Carros e veículos'],
   ['dinheiro', '💵', 'Como ganhar dinheiro'], ['dicas', '💡', 'Dicas'], ['trofeus', '🏆', 'Troféus'], ['check100', '💯', 'Checklist 100%'],
   ['finais', '🎬', 'Finais e pós-jogo'], ['sobre', 'ℹ️', 'Fontes e créditos'],
@@ -333,6 +333,22 @@ function telaGuia(id) {
         ${a.fontes.length < 2 ? '<span class="selo">só uma fonte: confira no jogo</span>' : ''}
         <div class="botoes"><button class="botao ${feito(a.pino) ? 'feito' : ''}" data-marca="${esc(a.pino)}">${feito(a.pino) ? '✓ Já peguei' : 'Marcar como pego'}</button>
         <a class="botao primario" href="#/mapa/${esc(a.pino)}">📍 Mapa</a></div>${fontes(a.fontes)}</div>`).join('');
+  } else if (id === 'waink') {
+    const w = G.waink, cols = w.colecoes.map(c => App.guia.colecoes.find(x => x.id === c)).filter(Boolean);
+    h += `<div class="cartao destaque"><h4>Como fotografar</h4><ul class="simples">${w.como.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+      <div class="botoes"><a class="botao primario" href="#/mapa/c:${w.colecoes.join(',')}">⭐ Ver tudo no mapa</a></div></div>
+      <div class="cartao"><h4>O que você ganha</h4><ul class="simples">${w.premios.map(p => `<li>${esc(p)}</li>`).join('')}</ul>${fontes(w.fontes)}</div>` +
+      cols.map(c => {
+        const n = contarFeitos(c.itens), total = c.total || c.itens.length;
+        return `<div class="cartao"><h4>⭐ ${esc(c.nome)}</h4><span class="fraco">${n} de ${total}</span>${barra(n, total)}
+          ${c.recompensa ? `<p><strong>Prêmio:</strong> ${esc(c.recompensa)}</p>` : ''}
+          <div class="botoes"><a class="botao primario" href="#/mapa/c:${esc(c.mapcat || c.id)}">📍 Mapa</a><a class="botao" href="#/col/${esc(c.id)}">Marcar na lista</a></div></div>`;
+      }).join('');
+  } else if (id === 'glitches') {
+    const x = G.glitches, estado = { funciona: '✅ ainda funciona', duvidoso: '⚠️ duvidoso', corrigido: '⛔ corrigido' };
+    h += `<div class="cartao aviso">${esc(x.aviso)} Pesquisa de ${esc(x.pesquisado.split('-').reverse().join('/'))}.</div>` +
+      x.lista.map(g => `<div class="cartao ${g.estado === 'funciona' ? 'destaque' : ''}"><span class="selo">${estado[g.estado]}</span><h4>${esc(g.nome)}</h4><p>${esc(g.ganho)}</p>
+        ${g.passos.length ? `<ol class="como">${g.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}<p class="fraco">${esc(g.atencao)}</p>${fontes(g.fontes)}</div>`).join('');
   } else if (id === 'novidades') {
     h += G.novidades.map(v => `<div class="cartao"><span class="fraco">${esc(v.data)}</span><h4>${esc(v.titulo)}</h4>
       <ul class="simples">${v.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>${v.fontes ? fontes(v.fontes) : ''}</div>`).join('');
