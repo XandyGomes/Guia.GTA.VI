@@ -41,6 +41,11 @@ const Mapa = (() => {
     $('#btFiltros').onclick = () => { const p = $('#mapaFiltros'); p.hidden = !p.hidden; $('#mapaResultados').hidden = true; if (!p.hidden) { sairMissao(); painelFiltros(); } };
     $('#mapaBusca').oninput = buscar;
     $('#mapaBusca').onfocus = buscar;
+    $('#mapaAtalhos').onclick = e => {
+      const b = e.target.closest('button'); if (!b) return;
+      $('#mapaFiltros').hidden = true; $('#mapaResultados').hidden = true;
+      mostrarSo(b.dataset.so);
+    };
     pronto = true;
   }
 
@@ -341,7 +346,7 @@ const Mapa = (() => {
       ${p.d && !texto.includes(p.d) && !p.d.includes(texto) ? `<p class="fraco">${esc(p.d)}</p>` : ''}
       ${rel && rel.item.obs ? `<p class="fraco">${esc(rel.item.obs)}</p>` : ''}
       <div class="botoes">
-        <button class="botao ${feito(p.id) ? 'feito' : 'primario'}" id="mcFeito">${feito(p.id) ? '✓ Já peguei' : 'Marcar como pego'}</button>
+        <button class="botao ${feito(p.id) ? 'feito' : 'primario'}" id="mcFeito">${feito(p.id) ? (p.c === 'scoop' ? '✓ Já abri' : '✓ Já peguei') : (p.c === 'scoop' ? 'Marcar como aberto' : 'Marcar como pego')}</button>
         <button class="botao" id="mcIA">🤖 Perguntar</button>
         ${rel ? `<a class="botao" href="#/col/${esc(rel.colecao.id)}">Ver lista</a>` : ''}
         <button class="botao" id="mcFechar">Fechar</button>
