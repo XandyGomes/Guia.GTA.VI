@@ -96,6 +96,7 @@ const IA = (() => {
     G.dinheiro.forEach(x => add(`Como ganhar dinheiro: ${x.metodo}`, `${x.como} ${x.valor}`));
     G.dicas.forEach(x => add(`Dicas: ${x.tema}`, x.itens.join(' ')));
     G.finais.forEach(f => add(`Final do jogo: ${f.nome}`, `${f.como_conseguir} ${f.o_que_acontece}`, 5));
+    ['bunkers', 'eventos', 'supercarros'].forEach(k => G.subterraneo[k].forEach(e => add(`Bunker subterrâneo esconderijo encontro de carros supercarro: ${e.nome}`, `${e.onde} ${e.como} ${e.codigo ? `Código ${e.codigo}.` : ''} ${e.premios} ${e.aviso || ''}`)));
     G.glitches.lista.forEach(x => add(`Glitch bug truque: ${x.nome} (${x.estado})`, `${x.ganho} ${x.passos.join(' ')} ${x.atencao}`));
     add('WAiNK fotografar escanear estrela prêmios', [...G.waink.como, ...G.waink.premios].join(' '));
     return d;

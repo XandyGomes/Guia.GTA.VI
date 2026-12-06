@@ -269,7 +269,7 @@ function telaColecao(id, regiao) {
 
 /* ---------- guias ---------- */
 const GUIAS = [
-  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'], ['glitches', '🐞', 'Glitches'], ['waink', '⭐', 'Fotografar (WAiNK)'],
+  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'], ['glitches', '🐞', 'Glitches'], ['waink', '⭐', 'Fotografar (WAiNK)'], ['subterraneo', '🕳️', 'Bunkers e encontros de carros'],
   ['trapacas', '🎮', 'Trapaças (códigos)'], ['eggs', '👽', 'Easter eggs e segredos'], ['armas', '🔫', 'Armas'], ['veiculos', '🚗', 'Carros e veículos'],
   ['dinheiro', '💵', 'Como ganhar dinheiro'], ['dicas', '💡', 'Dicas'], ['trofeus', '🏆', 'Troféus'], ['check100', '💯', 'Checklist 100%'],
   ['finais', '🎬', 'Finais e pós-jogo'], ['sobre', 'ℹ️', 'Fontes e créditos'],
@@ -333,6 +333,17 @@ function telaGuia(id) {
         ${a.fontes.length < 2 ? '<span class="selo">só uma fonte: confira no jogo</span>' : ''}
         <div class="botoes"><button class="botao ${feito(a.pino) ? 'feito' : ''}" data-marca="${esc(a.pino)}">${feito(a.pino) ? '✓ Já peguei' : 'Marcar como pego'}</button>
         <a class="botao primario" href="#/mapa/${esc(a.pino)}">📍 Mapa</a></div>${fontes(a.fontes)}</div>`).join('');
+  } else if (id === 'subterraneo') {
+    const s = G.subterraneo;
+    const bloco = (titulo, lista, cat) => `<h3>${titulo}</h3><div class="botoes"><a class="botao primario" href="#/mapa/c:${cat}">📍 Ver todos no mapa</a></div>` + lista.map(e => `<div class="cartao" data-q="${esc(semAcento(`${e.nome} ${e.onde} ${e.como} ${e.premios} ${e.codigo || ''}`))}">
+      <h4>${esc(e.nome)}</h4><span class="selo">${esc(e.tipo)}</span>${e.cap ? ` <span class="fraco">${esc(e.cap)}</span>` : ''}
+      <p><strong>Onde:</strong> ${esc(e.onde)}</p><p>${esc(e.como)}</p>${e.codigo ? `<p><strong>Código:</strong> ${esc(e.codigo)}</p>` : ''}
+      <p><strong>Ganha:</strong> ${esc(e.premios)}</p>${e.aviso ? `<p class="fraco">${esc(e.aviso)}</p>` : ''}${e.fontes.length < 2 ? '<span class="selo">só uma fonte: confira no jogo</span>' : ''}
+      <div class="botoes"><button class="botao ${feito(e.pino) ? 'feito' : ''}" data-marca="${esc(e.pino)}">${feito(e.pino) ? '✓ Já fui' : 'Marcar como visto'}</button>
+      <a class="botao primario" href="#/mapa/${esc(e.pino)}">📍 Mapa</a></div>${fontes(e.fontes)}</div>`).join('');
+    h += `<div class="cartao destaque"><h4>Leia antes</h4><ul class="simples">${s.avisos.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${campoFiltro}` +
+      bloco('🕳️ Bunkers e esconderijos subterrâneos', s.bunkers, 'bunkers') + bloco('🏎️ Encontros de carros e pistas', s.eventos, 'eventoscarros') +
+      bloco('💎 Supercarros: onde pegar', s.supercarros, 'supercarros');
   } else if (id === 'waink') {
     const w = G.waink, cols = w.colecoes.map(c => App.guia.colecoes.find(x => x.id === c)).filter(Boolean);
     h += `<div class="cartao destaque"><h4>Como fotografar</h4><ul class="simples">${w.como.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
