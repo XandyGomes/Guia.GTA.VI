@@ -115,7 +115,7 @@ Pesquisa de **01/12/2026**. O jogo é recente e os guias da internet ainda estã
 | Contêineres e caixas SCOOP | ✅ 309 pontos para marcar (a fonte não informa o conteúdo) |
 | Glitches depois da atualização 1.003 | 🟡 4 itens com situação informada pelas fontes |
 | Bunkers e esconderijos subterrâneos (12) | 🟡 posições aproximadas; várias com uma só fonte |
-| Encontros de carros, pistas e supercarros (16) | 🟡 posições aproximadas; prêmios divergem entre fontes |
+| Encontros de carros, pistas e supercarros (29) | 🟡 posições aproximadas; prêmios divergem entre fontes |
 | Fotos de veículos no mapa | 🟡 144 modelos, imagens da GTA Wiki (várias de outros jogos da série) |
 | Lugares das missões | 🟡 a maioria marcada; algumas só têm a região ou nenhum lugar fixo |
 | Trapaças | 🟡 61 listadas, 18 com a sequência de botões |
