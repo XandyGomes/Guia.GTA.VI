@@ -269,7 +269,7 @@ function telaColecao(id, regiao) {
 
 /* ---------- guias ---------- */
 const GUIAS = [
-  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'], ['glitches', '🐞', 'Glitches'], ['waink', '⭐', 'Fotografar (WAiNK)'], ['subterraneo', '🕳️', 'Bunkers e encontros de carros'],
+  ['senhas', '🔐', 'Senhas e códigos'], ['melhores', '🏁', 'Melhores veículos e fuga'], ['armasraras', '🎁', 'Armas grátis: casas e galpões'], ['novidades', '🆕', 'Novidades'], ['glitches', '🐞', 'Glitches'], ['waink', '⭐', 'Fotografar (WAiNK)'], ['subterraneo', '🕳️', 'Bunkers e encontros de carros'], ['extras', '📊', 'Corridas, BASE jumps e salões'],
   ['trapacas', '🎮', 'Trapaças (códigos)'], ['eggs', '👽', 'Easter eggs e segredos'], ['armas', '🔫', 'Armas'], ['veiculos', '🚗', 'Carros e veículos'],
   ['dinheiro', '💵', 'Como ganhar dinheiro'], ['dicas', '💡', 'Dicas'], ['trofeus', '🏆', 'Troféus'], ['check100', '💯', 'Checklist 100%'],
   ['finais', '🎬', 'Finais e pós-jogo'], ['sobre', 'ℹ️', 'Fontes e créditos'],
@@ -333,6 +333,11 @@ function telaGuia(id) {
         ${a.fontes.length < 2 ? '<span class="selo">só uma fonte: confira no jogo</span>' : ''}
         <div class="botoes"><button class="botao ${feito(a.pino) ? 'feito' : ''}" data-marca="${esc(a.pino)}">${feito(a.pino) ? '✓ Já peguei' : 'Marcar como pego'}</button>
         <a class="botao primario" href="#/mapa/${esc(a.pino)}">📍 Mapa</a></div>${fontes(a.fontes)}</div>`).join('');
+  } else if (id === 'extras') {
+    const x = G.extras;
+    h += `<div class="cartao destaque"><h4>Leia antes</h4><ul class="simples">${x.avisos.map(p => `<li>${esc(p)}</li>`).join('')}</ul></div>${campoFiltro}` +
+      x.secoes.map(s => `<h3>${esc(s.titulo)}</h3><p>${esc(s.intro)}</p>${s.linhas.map(l => `<div class="cartao" data-q="${esc(semAcento(l.join(' ')))}">
+        <h4>${esc(l[0])}</h4><p>${s.colunas.slice(1).map((c, i) => `<strong>${esc(c)}:</strong> ${esc(l[i + 1])}`).join(' · ')}</p></div>`).join('')}${fontes(s.fontes)}`).join('');
   } else if (id === 'subterraneo') {
     const s = G.subterraneo;
     const bloco = (titulo, lista, cat) => `<h3>${titulo}</h3><div class="botoes"><a class="botao primario" href="#/mapa/c:${cat}">📍 Ver todos no mapa</a></div>` + lista.map(e => `<div class="cartao" data-q="${esc(semAcento(`${e.nome} ${e.onde} ${e.como} ${e.premios} ${e.codigo || ''}`))}">
