@@ -364,7 +364,8 @@ function telaGuia(id) {
     const x = G.glitches, estado = { funciona: '✅ ainda funciona', duvidoso: '⚠️ duvidoso', corrigido: '⛔ corrigido' };
     h += `<div class="cartao aviso">${esc(x.aviso)} Pesquisa de ${esc(x.pesquisado.split('-').reverse().join('/'))}.</div>` +
       x.lista.map(g => `<div class="cartao ${g.estado === 'funciona' ? 'destaque' : ''}"><span class="selo">${estado[g.estado]}</span><h4>${esc(g.nome)}</h4><p>${esc(g.ganho)}</p>
-        ${g.passos.length ? `<ol class="como">${g.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}<p class="fraco">${esc(g.atencao)}</p>${fontes(g.fontes)}</div>`).join('');
+        ${g.passos.length ? `<ol class="como">${g.passos.map(p => `<li>${esc(p)}</li>`).join('')}</ol>` : ''}<p class="fraco">${esc(g.atencao)}</p>${fontes(g.fontes)}</div>`).join('') +
+      `<div class="cartao"><h4>⛔ Já corrigidos (não perca tempo)</h4><ul class="simples">${x.corrigidos.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`;
   } else if (id === 'novidades') {
     h += G.novidades.map(v => `<div class="cartao"><span class="fraco">${esc(v.data)}</span><h4>${esc(v.titulo)}</h4>
       <ul class="simples">${v.itens.map(i => `<li>${esc(i)}</li>`).join('')}</ul>${v.fontes ? fontes(v.fontes) : ''}</div>`).join('');

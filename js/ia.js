@@ -99,6 +99,7 @@ const IA = (() => {
     ['bunkers', 'eventos', 'supercarros'].forEach(k => G.subterraneo[k].forEach(e => add(`Bunker subterrâneo esconderijo encontro de carros supercarro: ${e.nome}`, `${e.onde} ${e.como} ${e.codigo ? `Código ${e.codigo}.` : ''} ${e.premios} ${e.aviso || ''}`)));
     G.extras.secoes.forEach(s => s.linhas.forEach(l => add(`${s.titulo}: ${l[0]}`, s.colunas.slice(1).map((c, i) => `${c} ${l[i + 1]}`).join('; '))));
     G.glitches.lista.forEach(x => add(`Glitch bug truque: ${x.nome} (${x.estado})`, `${x.ganho} ${x.passos.join(' ')} ${x.atencao}`));
+    add('Glitches já corrigidos que não funcionam mais', G.glitches.corrigidos.join(' '));
     add('WAiNK fotografar escanear estrela prêmios', [...G.waink.como, ...G.waink.premios].join(' '));
     return d;
   }
